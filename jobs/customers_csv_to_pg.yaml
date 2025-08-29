@@ -3,11 +3,12 @@ description: "Load customer master from CSV to Postgres (upsert)."
 
 source:
   type: csv
-  path: ./data/customers.csv
+  path: /opt/airflow/dags/data/customers.csv
   options:
     on_bad_lines: skip # gracefully skip malformed rows
     quotechar: '"'
     encoding: utf-8
+    header: true
 
 transform:
   - op: select
@@ -33,7 +34,7 @@ transform:
 sink:
   type: postgres
   # url: postgresql+psycopg://{{env.DW_USER}}:{{env.DW_PASSWORD}}@{{env.DW_HOST}}:{{env.DW_PORT}}/{{env.DW_DB}}
-  url: postgresql+psycopg://etl:etlpass@localhost:5433/warehouse
+  url: postgresql+psycopg2://etl:etlpass@pg:5432/warehouse
   table: customers
   mode: upsert
   pk: [id]
