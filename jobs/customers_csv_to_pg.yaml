@@ -1,0 +1,39 @@
+job_id: customers_csv_to_pg
+description: "Load customer master from CSV to Postgres (upsert)."
+
+source:
+  type: csv
+  path: ./data/customers.csv
+  options:
+    on_bad_lines: skip # gracefully skip malformed rows
+    quotechar: '"'
+    encoding: utf-8
+
+transform:
+  - op: select
+    columns: [id, first_name, last_name, email, country, created_at, active]
+  - op: rename
+    columns:
+      first_name: fname
+      last_name: lname
+  - op: cast
+    columns:
+      id: int
+      created_at: datetime
+      active: boolean
+  - op: filter
+    expr: "active == True"
+  - op: compute
+    name: full_name
+    expr: "fname + ' ' + lname"
+  - op: dedupe
+    subset: ["id"]
+    keep: last
+
+sink:
+  type: postgres
+  # url: postgresql+psycopg://{{env.DW_USER}}:{{env.DW_PASSWORD}}@{{env.DW_HOST}}:{{env.DW_PORT}}/{{env.DW_DB}}
+  url: postgresql+psycopg://etl:etlpass@localhost:5433/warehouse
+  table: customers
+  mode: upsert
+  pk: [id]
